@@ -380,12 +380,67 @@ canvas.addEventListener('pointermove',e=>{
 });
 function endDrag(e){if(drag&&e.pointerId===drag.pointerId){drag=null;save();}}
 canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('lostpointercapture',endDrag);
+// Rasterize the vector calendar separately from its embedded artwork. This
+// avoids Safari's SVG blob/canvas restrictions for nested data-URL images.
+function loadExportImage(src){
+ return new Promise((resolve,reject)=>{
+  const img=new Image(),timer=setTimeout(()=>{img.onload=img.onerror=null;reject(Error('Image loading timed out'));},15000);
+  img.onload=()=>{clearTimeout(timer);resolve(img);};
+  img.onerror=()=>{clearTimeout(timer);reject(Error('Image could not be rendered'));};
+  img.src=src;
+ });
+}
+async function calendarPng(svg){
+ const copy=svg.cloneNode(true);
+ const artwork=Array.from(copy.querySelectorAll('image')).map(el=>({
+  src:el.getAttribute('href')||el.getAttribute('xlink:href'),
+  x:+el.getAttribute('x'),y:+el.getAttribute('y'),w:+el.getAttribute('width'),h:+el.getAttribute('height')
+ }));
+ copy.querySelectorAll('image').forEach(el=>el.remove());
+ const xml=new XMLSerializer().serializeToString(copy);
+ const base=await loadExportImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml));
+ const c=document.createElement('canvas');c.width=1536;c.height=864;
+ const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+ ctx.drawImage(base,0,0,1536,864);
+ for(const a of artwork){
+  if(!a.src||!a.src.startsWith('data:image/'))throw Error('Unsupported artwork');
+  const img=await loadExportImage(a.src);
+  const scale=Math.min(a.w/img.naturalWidth,a.h/img.naturalHeight);
+  const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+  ctx.drawImage(img,a.x+(a.w-w)/2,a.y+(a.h-h)/2,w,h);
+ }
+ const data=c.toDataURL('image/png');
+ if(!data.startsWith('data:image/png'))throw Error('PNG encoding failed');
+ // A data URL is also a visible image on iOS, where it can be long-pressed.
+ const bytes=Uint8Array.from(atob(data.split(',')[1]),ch=>ch.charCodeAt(0));
+ return {data,blob:new Blob([bytes],{type:'image/png'})};
+}
+let exportFile=null,exportUrl=null;
 $('export').onclick=async()=>{
  if(render()&&!confirm('Some calendar or sidebar entries do not fit. Export anyway?'))return;
- let svg=$('canvas').querySelector('svg'),blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
- try{let img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});let c=document.createElement('canvas');c.width=1536;c.height=864;c.getContext('2d').drawImage(img,0,0);let out=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!out)throw Error();let link=document.createElement('a');link.href=URL.createObjectURL(out);link.download='calendar-'+state.month+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
- catch{alert('PNG export failed in this browser. Try removing unsupported artwork.');}finally{URL.revokeObjectURL(url);}
+ const dialog=$('exportDialog');
+ exportFile=null;$('exportPreview').hidden=true;$('sharePng').hidden=true;$('downloadPng').hidden=true;
+ $('exportStatus').textContent='Preparing your calendar image…';
+ if(!dialog.open)dialog.showModal();
+ try{
+  const result=await calendarPng($('canvas').querySelector('svg'));
+  if(exportUrl)URL.revokeObjectURL(exportUrl);
+  exportUrl=URL.createObjectURL(result.blob);
+  const filename='calendar-'+state.month+'.png';
+  exportFile=typeof File==='function'?new File([result.blob],filename,{type:'image/png'}):null;
+  $('exportPreview').src=result.data;$('exportPreview').hidden=false;
+  $('downloadPng').href=exportUrl;$('downloadPng').download=filename;$('downloadPng').hidden=false;
+  const canShare=!!(exportFile&&navigator.canShare&&navigator.canShare({files:[exportFile]}));
+  $('sharePng').hidden=!canShare;
+  $('exportStatus').textContent=canShare?'Your PNG is ready. Share it or save it to Photos or Files.':'Your PNG is ready. Download it, or press and hold the image to save it.';
+ }catch(err){$('exportStatus').textContent='Could not create the PNG. Close this window and try again. '+(err?.message||'');}
 };
+$('sharePng').onclick=async()=>{
+ if(!exportFile)return;
+ try{await navigator.share({files:[exportFile]});}
+ catch(err){if(err?.name!=='AbortError')$('exportStatus').textContent='Sharing was unavailable. Download or press and hold the image instead.';}
+};
+$('closeExport').onclick=()=>$('exportDialog').close();
 $('reset').onclick=()=>{if(confirm('Reset all events and artwork on this device?')){state=defaults();refresh();}};
 refresh();
 
