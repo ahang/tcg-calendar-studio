@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calendar Studio · TCG</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><div class="brand"><span class="mark">✳</span><div><strong>Calendar Studio</strong><small>TCG STORE WORKSPACE</small></div></div><span class="local">● Saved on this device</span></header>
+<main><section class="intro"><div><p class="eyebrow">CREATIVE WORKSPACE</p><h1>Monthly calendar</h1><p>Plan your weeklies once. Make every month your own.</p></div><button id="export" class="primary">↓ Export PNG</button></section>
+<div class="workspace"><aside class="panel"><div class="tabs" role="tablist"><button class="tab active" data-tab="schedule">Schedule</button><button class="tab" data-tab="design">Design</button></div>
+<section id="schedule"><h2>Weekly schedule</h2><p class="hint">Repeats every week unless a date is closed or overridden.</p><div id="weekly"></div><button id="addWeekly" class="outline">+ Weekly event</button><hr>
+<h2>Special dates</h2><p class="hint">Add a one-off event or close a date.</p><div id="specials"></div><button id="addSpecial" class="outline">+ Special date</button></section>
+<section id="design" hidden><h2>Make it yours</h2><label>Store name<input id="store" maxlength="45"></label><label>Theme<select id="theme"><option value="winter">Winter ink</option><option value="autumn">Autumn market</option><option value="spooky">Spooky season</option><option value="mint">Mint arcade</option></select></label>
+<div class="colors"><label>Background<input type="color" id="bg"></label><label>Accent<input type="color" id="accent"></label><label>Text<input type="color" id="ink"></label></div>
+<label>Font<select id="font"><option value="system-ui">Modern</option><option value="Georgia">Classic serif</option><option value="monospace">Arcade</option></select></label>
+<label class="check"><input id="sidebar" type="checkbox"> Show weekly sidebar</label>
+<hr><h2>Artwork</h2><p class="hint">Upload a logo or a transparent sticker. Drag stickers on the preview.</p>
+<label class="upload">Upload logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label class="upload">+ Add sticker<input id="sticker" type="file" accept="image/png,image/jpeg,image/webp"></label><div id="stickers"></div></section>
+</aside>
+<section class="preview"><div class="toolbar"><div><p class="eyebrow">LIVE PREVIEW</p><h2 id="monthTitle"></h2></div><div class="nav"><button id="prev" aria-label="Previous month">‹</button><input id="month" type="month" aria-label="Calendar month"><button id="next" aria-label="Next month">›</button></div></div>
+<div class="canvas" id="canvas"></div><p class="hint" id="warning" role="status"></p><div class="foot"><span>1536 × 864 · 16:9</span><button id="reset" class="textbtn">Reset workspace</button></div></section></div></main>
+<dialog id="editor"><form id="eventForm"><h2 id="dialogTitle">Add event</h2><label id="dayWrap">Weekday<select id="day"></select></label><label id="dateWrap" hidden>Date<input type="date" id="date"></label><label id="typeWrap" hidden>Type<select id="type"><option value="event">Special event</option><option value="closed">Closed</option><option value="override">Replace weekly events</option></select></label>
+<div id="details"><label>Event name<input id="name" maxlength="42" required placeholder="e.g. Gundam"></label><label>Time<input id="time" type="time" required></label></div>
+<div class="actions"><button type="button" id="cancel" class="outline">Cancel</button><button type="submit" class="primary">Save event</button></div></form></dialog>
+<script src="app.js"></script></body></html>
