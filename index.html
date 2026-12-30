@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calendar Studio · TCG</title><link rel="stylesheet" href="styles.css?v=6"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calendar Studio · TCG</title><link rel="stylesheet" href="styles.css?v=7"></head>
 <body>
-<header class="top"><div class="brand"><span class="mark">✳</span><div><strong>TCG Store Studio</strong><small>TCG STORE WORKSPACE</small></div></div><nav class="studio-nav" aria-label="Store tools"><a href="index.html" aria-current="page">Calendar</a><a href="repricer.html">Price editor</a></nav><span class="local">● Saved on this device</span></header>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">TCG</span><div><strong>TCG Store Studio</strong><small>TCG STORE WORKSPACE</small></div></div><nav class="studio-nav" aria-label="Store tools"><a href="index.html" aria-current="page">Calendar</a><a href="repricer.html">Price editor</a></nav><span class="local">● Saved on this device</span></header>
 <main><section class="intro"><div><p class="eyebrow">CREATIVE WORKSPACE</p><h1>Monthly calendar</h1><p>Plan your weeklies once. Make every month your own.</p></div><button id="export" class="primary">↓ Export PNG</button></section>
 <div class="workspace"><aside class="panel"><div class="tabs" role="tablist"><button class="tab active" data-tab="schedule">Schedule</button><button class="tab" data-tab="design">Design</button></div>
-<section id="schedule"><h2>Weekly schedule</h2><p class="hint">Repeats every week unless a date is closed or overridden.</p><div id="weekly"></div><button id="addWeekly" class="outline">+ Weekly event</button><hr>
+<section id="schedule"><h2>Weekly schedule</h2><p class="hint">Repeats every week unless a date is closed or overridden. All times are CST.</p><div id="weekly"></div><button id="addWeekly" class="outline">+ Weekly event</button><hr>
 <h2>Special dates</h2><p class="hint">Close a whole day to cancel every event, or change one weekly event for that date only.</p><div id="specials"></div><button id="addSpecial" class="outline">+ Special date</button><button id="cancelWeekly" class="outline">Cancel or replace a weekly</button></section>
 <section id="design" hidden><h2>Make it yours</h2><label>Store name<input id="store" maxlength="45"></label><p class="hint">Auto uses seasonal artwork and colors for the selected month. Choose a preset or edit colors to customize.</p><label>Theme<select id="theme"><option value="auto">Auto · seasonal by month</option><option value="custom">Custom colors</option><option value="winter">Winter ink</option><option value="autumn">Autumn market</option><option value="spooky">Spooky season</option><option value="mint">Mint arcade</option></select></label>
 <div class="colors"><label>Background<input type="color" id="bg"></label><label>Accent<input type="color" id="accent"></label><label>Text<input type="color" id="ink"></label></div>
@@ -23,7 +23,7 @@
 <div class="canvas" id="canvas" aria-label="Calendar preview"></div><p class="hint">Drop image files onto the preview, or use Design → Add sticker on a phone.</p><p class="hint" id="warning" role="status"></p><div class="foot"><span>1536 × 864 · 16:9</span><button id="reset" class="textbtn">Reset workspace</button></div></section></div></main>
 <dialog id="editor"><form id="eventForm"><h2 id="dialogTitle">Add event</h2><label id="dayWrap">Weekday<select id="day"></select></label><label id="dateWrap" hidden>Date<input type="date" id="date"></label><label id="typeWrap" hidden>Type<select id="type"><option value="event">Special event</option><option value="closed">Close whole date</option><option value="cancelWeekly">Cancel one weekly event</option><option value="replaceWeekly">Replace one weekly event</option><option value="override">Replace all weekly events</option></select></label>
 <label id="targetWrap" hidden>Weekly event on this date<select id="weeklyTarget"></select></label>
-<div id="details"><label>Event name<input id="name" maxlength="42" required placeholder="e.g. Gundam"></label><label>Time<input id="time" type="time" required></label></div>
+<div id="details"><label>Event name<input id="name" maxlength="42" required placeholder="e.g. Gundam"></label><label>Time (CST)<input id="time" type="time" required></label></div>
 <div class="actions"><button type="button" id="cancel" class="outline">Cancel</button><button type="submit" class="primary">Save event</button></div></form></dialog>
 <dialog id="exportDialog" aria-labelledby="exportTitle"><h2 id="exportTitle">Export calendar PNG</h2>
 <p id="exportStatus" class="hint" role="status" aria-live="polite"></p>
@@ -32,6 +32,6 @@
 <button id="sharePng" class="primary" type="button" hidden>Share / save</button>
 <a id="downloadPng" class="mini" hidden>Download PNG</a>
 <button id="closeExport" class="mini" type="button">Close</button></div></dialog>
-<script src="app.js?v=10"></script></body></html>
+<script src="app.js?v=11"></script></body></html>
 
 
