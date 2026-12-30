@@ -17,13 +17,13 @@ section{padding:20px;border-radius:12px;box-shadow:0 1px 2px #2138290b}section h
 <div class="editor-intro"><p class="eyebrow">Seller tools</p><h1>TCGplayer price editor</h1><p>Review a pricing export and download the changes you select. Your file stays in this browser.</p></div>
 <section><h2><span class="step">01</span> Load a pricing CSV</h2><input type="file" id="file" accept=".csv,text/csv"><p class="muted" id="fileInfo">Choose your TCGplayer Pricing CSV.</p><p id="error" role="alert"></p></section>
 <section><h2><span class="step">02</span> Set pricing rules</h2><div class="grid">
-<label>Price used for rule<select id="basis"><option value="TCG Low Price">Lowest, no shipping</option><option value="TCG Low Price With Shipping">Lowest + shipping</option></select></label>
+<div><strong>Pricing basis</strong><p>TCG Low Price (item only)</p><small>Shipping-inclusive low is shown for reference, not used to set prices.</small></div>
 <label>Undercut above ($)<input id="threshold" type="number" min="0" step=".01" value="1"></label>
 <label>Undercut amount ($)<input id="undercut" type="number" min="0" step=".01" value=".01"></label>
 <label>Minimum price ($)<input id="floor" type="number" min=".01" step=".01" value=".01"></label>
 <label>Review cuts above (%)<input id="limit" type="number" min="0" max="100" step="1" value="20"></label>
 </div><p style="margin-top:12px"><label><input type="checkbox" id="stock" checked> In-stock listings only</label></p>
-<p class="muted">Match the selected low at or below the threshold. Above it, subtract the undercut amount. Leave prices already at or below the selected low unchanged.</p></section>
+<p class="muted">Match the item-only low at or below the threshold. Above it, subtract the undercut amount. Leave prices already at or below the low unchanged.</p></section>
 <section id="results" hidden><h2><span class="step">03</span> Review prices</h2><div class="cards" id="counts"></div>
 <p class="warn">The export does not identify who owns the lowest listing. Prices may have changed since the export. Review large cuts and your cost basis before importing.</p>
 <div class="grid"><label>Search<input id="search" placeholder="Card, set, or ID"></label><label>Show<select id="filter"><option value="all">All eligible rows</option><option value="safe">Suggested changes</option><option value="hold">Large cuts to review</option><option value="keep">Unchanged / blocked</option></select></label></div>
@@ -69,7 +69,7 @@ function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
 function makeCSV(rows){return rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';}
 let headers=[],data=[],idx={},decisions=[],selected=new Set(),page=0;
 function rules(){
- const r={basis:$('basis').value,threshold:Number($('threshold').value),undercut:Number($('undercut').value),floor:Number($('floor').value),limit:Number($('limit').value),stock:$('stock').checked};
+ const r={basis:'TCG Low Price',threshold:Number($('threshold').value),undercut:Number($('undercut').value),floor:Number($('floor').value),limit:Number($('limit').value),stock:$('stock').checked};
  if(!['threshold','undercut','floor','limit'].every(k=>Number.isFinite(r[k])&&r[k]>=0)||r.floor<.01||r.limit>100)throw Error('Enter valid pricing rules.');
  return r;
 }
@@ -116,7 +116,7 @@ $('file').onchange=async e=>{
   headers=h;idx=map;data=rows;$('fileInfo').textContent=file.name+' · '+rows.length.toLocaleString()+' rows loaded';$('results').hidden=false;recalc();
  }catch(err){$('error').textContent=err.message;data=[];decisions=[];selected.clear();$('results').hidden=true;}
 };
-for(let id of ['basis','threshold','undercut','floor','limit','stock'])$(id).onchange=recalc;
+for(let id of ['threshold','undercut','floor','limit','stock'])$(id).onchange=recalc;
 $('search').oninput=()=>{page=0;draw();};$('filter').onchange=()=>{page=0;draw();};
 $('prev').onclick=()=>{page--;draw();};$('next').onclick=()=>{page++;draw();};
 $('selectSafe').onclick=()=>{filtered().forEach(i=>{if(decisions[i].kind==='safe')selected.add(i);});draw();};
