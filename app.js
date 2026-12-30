@@ -7,6 +7,28 @@ const themes={
  spooky:{bg:'#e9dfd3',accent:'#d66a16',ink:'#292037',symbol:'moon'},
  mint:{bg:'#dff3e7',accent:'#278265',ink:'#163f39',symbol:'spark'}
 };
+// Seasonal palettes are illustrative US Midwest seasons, not live weather forecasts.
+const seasons=[
+ ['January · Winter frost','#e5eff7','#356b91','#17364e','snow'],
+ ['February · Groundhog Day','#eaf0f2','#527786','#273b46','groundhog'],
+ ['March · Spring showers','#e0f0eb','#307d72','#23493f','rain'],
+ ['April · April blooms','#f2e8f3','#85629a','#45334f','flowers'],
+ ['May · Garden season','#e6f1df','#467a4b','#29432c','flowers'],
+ ['June · Summer sun','#fff0c9','#a35e21','#50331d','sun'],
+ ['July · Fireworks','#e6e9fa','#4e5c9c','#263052','fireworks'],
+ ['August · Late summer','#f9e7c5','#a1642a','#50351e','sun'],
+ ['September · Turning leaves','#f1e7cc','#89613d','#433627','leaf'],
+ ['October · Spooky season','#ece1d5','#a64c24','#30283b','pumpkin'],
+ ['November · Harvest','#f4e5cd','#925430','#493121','acorn'],
+ ['December · Evergreen winter','#e0efeb','#286c62','#203e39','pine']
+];
+function seasonalTheme(month){
+ const n=Math.max(1,Math.min(12,Number(month?.split('-')[1])||1));
+ const [name,bg,accent,ink,symbol]=seasons[n-1];return {name,bg,accent,ink,symbol};
+}
+function syncTheme(){
+ if(state.theme==='auto'){let {bg,accent,ink,symbol}=seasonalTheme(state.month);Object.assign(state,{bg,accent,ink,symbol});}
+}
 const initialWeekly=[
  [0,'Ultraman','11:00'],[0,'Cyberpunk','12:00'],[0,'Pokémon League','13:00'],[0,'Gundam','15:00'],
  [1,'Riftbound','19:00'],[2,'CF Vanguard','18:00'],[2,'Shadowverse','18:30'],[2,'Union Arena','19:00'],
@@ -16,12 +38,23 @@ const initialWeekly=[
 let uid=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
 function defaults(){
  const d=new Date();
- return {version:1,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),store:'TCG Store',theme:'winter',...themes.winter,font:'system-ui',sidebar:false,
+ return {version:1,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),store:'TCG Store',theme:'auto',...themes.winter,font:'system-ui',sidebar:true,layoutVersion:2,
  weekly:initialWeekly.map(([day,name,time])=>({id:uid(),day,name,time})),specials:[],stickers:[],logo:''};
 }
 const key='tcg-calendar-studio-v1';
 let state=defaults();
-try{let saved=JSON.parse(localStorage.getItem(key));if(saved?.version===1&&Array.isArray(saved.weekly)&&Array.isArray(saved.specials)&&Array.isArray(saved.stickers))state={...state,...saved};}catch{}
+try{
+ let saved=JSON.parse(localStorage.getItem(key));
+ if(saved?.version===1&&Array.isArray(saved.weekly)&&Array.isArray(saved.specials)&&Array.isArray(saved.stickers)){
+  state={...state,...saved};
+  if(!saved.layoutVersion){
+   // Adopt the new default once, while preserving previously customized palettes.
+   if(saved.theme==='winter'&&['bg','accent','ink'].every(k=>saved[k]===themes.winter[k]))state.theme='auto';
+   else if(saved.theme==='winter')state.theme='custom';
+   state.sidebar=true;state.layoutVersion=2;
+  }
+ }
+}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(state));document.querySelector('.local').textContent='● Saved on this device';}catch{document.querySelector('.local').textContent='⚠ Storage full; changes are not saved';}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -50,6 +83,35 @@ function ornament(x,y,kind,scale=1){
  else p='<path d="M0 -24 L6 -6 L24 0 L6 6 L0 24 L-6 6 L-24 0 L-6 -6 Z" fill="currentColor"/>';
  return '<g transform="translate('+x+' '+y+') scale('+scale+')" style="color:'+esc(state.accent)+'">'+p+'</g>';
 }
+// Small original vector illustrations, centered at (x,y). No external artwork needed.
+function seasonalArt(kind,x,y,scale=1){
+ const stroke='#324746', line='stroke="'+stroke+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
+ let art='';
+ const path=(d,fill='none')=>'<path d="'+d+'" fill="'+fill+'" '+line+'/>';
+ const circ=(cx,cy,r,fill)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+fill+'" '+line+'/>';
+ const snow=(cx,cy,r)=>{let z='';for(let i=0;i<6;i++)z+='<g transform="translate('+cx+' '+cy+') rotate('+i*60+')">'+path('M0 0 V-'+r+' M0 -'+(r*.62)+' l-6 -6 M0 -'+(r*.62)+' l6 -6')+'</g>';return z;};
+ if(kind==='groundhog'){
+  art=path('M-38 29 Q-32 3 -19 0 Q-30 -25 -13 -29 Q0 -36 14 -27 Q32 -24 25 1 Q36 9 39 29 Z','#a97950')+
+   circ(-17,-22,7,'#c99b6e')+circ(17,-22,7,'#c99b6e')+path('M-22 -7 Q-20 -25 0 -25 Q22 -24 23 -5 Q25 15 0 20 Q-25 12 -22 -7Z','#bb8c60')+
+   circ(-9,-7,2.8,stroke)+circ(9,-7,2.8,stroke)+path('M-8 3 Q0 -2 8 3 Q5 10 0 10 Q-5 10 -8 3Z','#5d4035')+
+   path('M0 10 v5 M-16 5 l-13 -3 M-16 10 l-13 3 M16 5 l13 -3 M16 10 l13 3')+
+   path('M-42 31 Q0 21 42 31','#d1dce0');
+ }else if(kind==='snow'){art='<g style="color:'+stroke+'">'+snow(0,0,28)+'</g>'+circ(34,-23,3,'#fff')+circ(-34,20,3,'#fff');}
+ else if(kind==='rain'){art=path('M-32 -4 Q-30 -25 -13 -23 Q0 -39 16 -22 Q34 -20 35 -4 Z','#a9c6cc')+path('M-23 6 l-5 12 M0 6 l-5 12 M22 6 l-5 12','none')+path('M-34 31 Q-5 23 32 31','#9fc9b0');}
+ else if(kind==='flowers'){
+  art=path('M0 34 Q-8 12 -4 -8 M-4 22 Q-22 19 -24 7 Q-7 8 -4 22 M-3 27 Q12 9 23 14 Q16 27 -3 27','#75a66d');
+  for(let i=0;i<5;i++){let t=i*2*Math.PI/5;art+=circ(Math.cos(t)*14-4,Math.sin(t)*14-13,9,'#e6a5bd');}
+  art+=circ(-4,-13,7,'#e9bd58');
+ }else if(kind==='sun'){art=circ(0,0,22,'#f1bb53');for(let i=0;i<10;i++)art+='<g transform="rotate('+i*36+')">'+path('M0 -28 V-37')+'</g>';art+=path('M-39 34 Q0 25 39 34','#c9a66e');}
+ else if(kind==='fireworks'){for(let [cx,cy,r,col] of [[-15,-8,23,'#dc8c57'],[19,9,19,'#8e9bd1']]){for(let i=0;i<8;i++)art+='<g transform="translate('+cx+' '+cy+') rotate('+i*45+')">'+path('M0 -6 V-'+r,'none')+'</g>';art+=circ(cx,cy,4,col);}}
+ else if(kind==='leaf'){art=path('M-30 24 Q-36 -13 5 -29 Q26 -35 34 -31 Q38 2 12 20 Q-5 33 -30 24Z','#d69b50')+path('M-34 30 Q-4 5 25 -23 M-14 13 l-4 -16 M0 1 l-1 -18 M7 -6 l17 2');}
+ else if(kind==='pumpkin'){art=path('M-5 -19 Q-4 -33 8 -35 L12 -28 Q3 -25 4 -16Z','#66854c')+circ(-17,5,20,'#d88038')+circ(17,5,20,'#d88038')+path('M0 -19 Q-20 -13 -18 10 Q-15 29 0 29 Q17 28 18 9 Q20 -13 0 -19Z','#e89c48');}
+ else if(kind==='acorn'){art=path('M-21 -2 Q-23 22 0 34 Q24 22 22 -2Z','#b98253')+path('M-26 -4 Q-24 -23 0 -23 Q25 -21 26 -4 Q0 7 -26 -4Z','#785943')+path('M0 -23 Q0 -32 9 -35');}
+ else if(kind==='pine'){art=path('M-5 27 H5 V36 H-5Z','#8a6148')+path('M0 -36 L-18 -12 H-10 L-28 8 H-16 L-36 28 H36 L16 8 H28 L10 -12 H18Z','#5b9171')+path('M-17 7 L0 12 L17 7 M-10 -11 L0 -7 L10 -11','none');}
+ else if(kind==='moon'){art=path('M8 -32 A32 32 0 1 0 30 20 A27 27 0 0 1 8 -32Z','#e6b65f');}
+ else {art=path('M0 -32 L8 -8 L32 0 L8 8 L0 32 L-8 8 L-32 0 L-8 -8Z','#e4bb63');}
+ return '<g transform="translate('+x+' '+y+') scale('+scale+')" aria-hidden="true">'+art+'</g>';
+}
 function render(){
  const [y,mo]=state.month.split('-').map(Number),m=mo-1;
  if(!y||mo<1||mo>12)return;
@@ -60,14 +122,18 @@ function render(){
  let s='<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="864" viewBox="0 0 1536 864" role="img" aria-label="'+esc(monthName)+' calendar"><rect width="1536" height="864" fill="'+esc(state.bg)+'"/><g font-family="'+esc(state.font)+'" fill="'+esc(state.ink)+'">';
  s+=text(left,70,monthName,48,'font-weight="800" letter-spacing="-2"');
  s+=text(left,105,state.store.toUpperCase()+'  /  EVENT CALENDAR',17,'font-weight="700" letter-spacing="2"');
- s+=ornament(state.sidebar?1050:1325,64,state.symbol||'spark',1.35);
+ s+=seasonalArt(state.symbol||'spark',state.sidebar?1020:(state.logo?1300:1400),57,.93);
  if(state.logo)s+='<image href="'+esc(state.logo)+'" x="1400" y="15" width="90" height="90" preserveAspectRatio="xMidYMid meet"/>';
  days.forEach((d,i)=>{let x=left+i*cw;s+='<rect x="'+(x+2)+'" y="112" width="'+(cw-5)+'" height="30" rx="6" fill="'+esc(state.accent)+'"/>';s+=text(x+cw/2,134,d,17,'fill="#ffffff" font-weight="700" text-anchor="middle"');});
  let overflow=0;
  for(let i=0;i<rows*7;i++){
   let x=left+(i%7)*cw+2, yy=top+Math.floor(i/7)*rh, day=i-first+1, valid=day>0&&day<=count;
   s+='<rect x="'+x+'" y="'+(yy+3)+'" width="'+(cw-5)+'" height="'+(rh-6)+'" rx="7" fill="#ffffff" fill-opacity="'+(valid?'.79':'.23')+'" stroke="'+esc(state.accent)+'" stroke-opacity=".28"/>';
-  if(!valid)continue;
+  if(!valid){
+   // Decorate only unused calendar cells; never cover event text.
+   s+='<g opacity=".68">'+seasonalArt(state.symbol||'spark',x+cw/2,yy+rh/2,Math.min(.8,rh/140))+'</g>';
+   continue;
+  }
   const ev=eventsFor(y,m,day);s+=text(x+10,yy+26,day,20,'font-weight="800" fill="'+esc(state.accent)+'"');
   if(ev.closed){s+=text(x+10,yy+52,'CLOSED',17,'font-weight="800"');continue;}
   let fs=rows===6?14:16, max=Math.max(12,Math.floor((cw-20)/(fs*.57))),lines=[];
@@ -77,18 +143,49 @@ function render(){
   lines.forEach(([line,special],j)=>{s+=text(x+10,yy+45+j*(fs+3),line,fs,'font-weight="'+(special?'800':'600')+'"'+(special?' fill="'+esc(state.accent)+'"':''));});
  }
  if(state.sidebar){
-  let x=1180;s+='<rect x="'+x+'" y="112" width="315" height="706" rx="12" fill="#ffffff" fill-opacity=".65"/>';
-  s+=text(x+15,147,'Weekly events',25,'font-weight="800"');let yy=180;
-  days.forEach((d,i)=>{let list=state.weekly.filter(w=>+w.day===i).sort((a,b)=>a.time.localeCompare(b.time));s+=text(x+15,yy,d,17,'font-weight="800" fill="'+esc(state.accent)+'"');yy+=22;
-   if(!list.length){s+=text(x+15,yy,'Closed / no events',15);yy+=20;}
-   list.forEach(w=>{for(let line of wrap(w.name+' '+timeLabel(w.time),32)){if(yy<810)s+=text(x+15,yy,line,15);yy+=19;}});yy+=8;
+  const x=1180;
+  s+='<rect x="'+x+'" y="112" width="315" height="706" rx="12" fill="#ffffff" fill-opacity=".72"/>';
+  const rows=[];
+  days.forEach((d,i)=>{
+   rows.push({kind:'day',label:d});
+   const list=state.weekly.filter(w=>+w.day===i).sort((a,b)=>a.time.localeCompare(b.time));
+   if(!list.length)rows.push({kind:'line',label:i===6?'Closed / no events':'No events'});
+   list.forEach(w=>rows.push({kind:'line',label:w.name+' '+timeLabel(w.time)}));
   });
+  rows.push({kind:'section',label:'Special events'});
+  const monthSpecials=state.specials.filter(e=>e.date?.startsWith(state.month+'-')&&e.type!=='cancelWeekly')
+   .sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  const closedDates=new Set(monthSpecials.filter(e=>e.type==='closed').map(e=>e.date));
+  monthSpecials.filter(e=>e.type==='closed'||!closedDates.has(e.date)).forEach(e=>{
+   const day=Number(e.date.slice(-2)), label=e.type==='closed'?'Store closed':e.name+' '+timeLabel(e.time);
+   rows.push({kind:'line',label:day+' · '+label});
+  });
+  if(!monthSpecials.length)rows.push({kind:'line',label:'None scheduled'});
+  // Fit the list without shrinking below a legible minimum. Warn if it cannot all fit.
+  let size=15,layout;
+  function arrange(font){
+   const result=[];let height=0, max=Math.floor(280/(font*.56));
+   rows.forEach(r=>{
+    if(r.kind==='section'){result.push({...r,h:font+19});height+=font+19;}
+    else if(r.kind==='day'){result.push({...r,h:font+5});height+=font+5;}
+    else for(let line of wrap(r.label,max)){result.push({kind:'line',label:line,h:font+3});height+=font+3;}
+   });return {result,height};
+  }
+  layout=arrange(size);while(layout.height>625&&size>11){size--;layout=arrange(size);}
+  s+=text(x+15,147,'Weekly events',25,'font-weight="800"');
+  let yy=173;
+  for(let r of layout.result){
+   if(yy+r.h>810){s+=text(x+15,807,'+ more in editor',12,'font-weight="700"');overflow++;break;}
+   if(r.kind==='section'){s+='<path d="M'+(x+15)+' '+(yy+5)+' h280" stroke="'+esc(state.accent)+'" stroke-opacity=".4"/>';s+=text(x+15,yy+size+14,r.label,size+2,'font-weight="800" fill="'+esc(state.accent)+'"');}
+   else s+=text(x+15,yy+size,r.label,r.kind==='day'?size+1:size,r.kind==='day'?'font-weight="800" fill="'+esc(state.accent)+'"':'font-weight="600"');
+   yy+=r.h;
+  }
  }
- s+=text(left,850,'EVENT TIMES · LOCAL',13,'font-weight="700" letter-spacing="2"');
+ s+=text(left,850,'EVENT TIMES · LOCAL  /  '+(state.theme==='auto'?seasonalTheme(state.month).name:'Custom theme'),13,'font-weight="700" letter-spacing="1"');
  s+=ornament(1485,840,state.symbol||'spark',.65);
  state.stickers.forEach((st,i)=>{let size=st.size||100;s+='<image data-sticker="'+i+'" href="'+esc(st.src)+'" x="'+(st.x-size/2)+'" y="'+(st.y-size/2)+'" width="'+size+'" height="'+size+'" preserveAspectRatio="xMidYMid meet" style="cursor:move"/>';});
  s+='</g></svg>'; $('canvas').innerHTML=s;
- $('warning').textContent=overflow?overflow+' day(s) have too many events to fit. Try the weekly sidebar or shorten event names before exporting.':'';
+ $('warning').textContent=overflow?'Some calendar or sidebar entries do not fit. Shorten names or reduce entries before exporting.':'';
  return overflow;
 }
 function controls(){
@@ -108,7 +205,7 @@ function specialLabel(s){
  return s.name+' '+timeLabel(s.time)+(s.type==='override'?' (replaces all weeklies)':'');
 }
 function row(label,kind,id){return '<div class="eventrow"><span>'+esc(label)+'</span><span><button class="mini" data-edit="'+kind+'" data-id="'+esc(id)+'">Edit</button> <button class="mini" data-del="'+kind+'" data-id="'+esc(id)+'">×</button></span></div>';}
-function refresh(){controls();weeklyUI();render();save();}
+function refresh(){syncTheme();controls();weeklyUI();render();save();}
 let editing=null;
 $('day').innerHTML=days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');
 function openEditor(kind,id){
@@ -169,8 +266,16 @@ document.addEventListener('click',e=>{
  if(b.dataset.tab){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t===b));$('schedule').hidden=b.dataset.tab!=='schedule';$('design').hidden=b.dataset.tab!=='design';}
 });
 document.addEventListener('input',e=>{if(e.target.dataset.size!==undefined){state.stickers[+e.target.dataset.size].size=+e.target.value;render();save();}});
-['store','bg','accent','ink','font'].forEach(id=>$(id).oninput=()=>{state[id]=$(id).value;render();save();});
-$('theme').onchange=()=>{state.theme=$('theme').value;Object.assign(state,themes[state.theme]);refresh();};
+['store','bg','accent','ink','font'].forEach(id=>$(id).oninput=()=>{
+ state[id]=$(id).value;
+ if(['bg','accent','ink'].includes(id)){state.theme='custom';$('theme').value='custom';}
+ render();save();
+});
+$('theme').onchange=()=>{
+ state.theme=$('theme').value;
+ if(themes[state.theme])Object.assign(state,themes[state.theme]);
+ refresh();
+};
 $('sidebar').onchange=()=>{state.sidebar=$('sidebar').checked;render();save();};
 $('month').onchange=()=>{if(/^\d{4}-\d{2}$/.test($('month').value)){state.month=$('month').value;refresh();}};
 function shift(n){let [y,m]=state.month.split('-').map(Number),d=new Date(y,m-1+n,1);state.month=dateKey(d.getFullYear(),d.getMonth(),1).slice(0,7);refresh();}
@@ -223,7 +328,7 @@ $('canvas').addEventListener('pointerdown',e=>{let t=e.target.closest('[data-sti
 $('canvas').addEventListener('pointermove',e=>{if(!drag)return;let svg=$('canvas').querySelector('svg'),p=point(e,svg),st=state.stickers[drag.i];st.x=Math.max(0,Math.min(1536,p.x-drag.dx));st.y=Math.max(0,Math.min(864,p.y-drag.dy));let el=svg.querySelector('[data-sticker="'+drag.i+'"]');el.setAttribute('x',st.x-st.size/2);el.setAttribute('y',st.y-st.size/2);});
 function endDrag(){if(drag){drag=null;save();}}$('canvas').addEventListener('pointerup',endDrag);$('canvas').addEventListener('pointercancel',endDrag);
 $('export').onclick=async()=>{
- if(render()&&!confirm('Some days have more events than fit. Export anyway?'))return;
+ if(render()&&!confirm('Some calendar or sidebar entries do not fit. Export anyway?'))return;
  let svg=$('canvas').querySelector('svg'),blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
  try{let img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url;});let c=document.createElement('canvas');c.width=1536;c.height=864;c.getContext('2d').drawImage(img,0,0);let out=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!out)throw Error();let link=document.createElement('a');link.href=URL.createObjectURL(out);link.download='calendar-'+state.month+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
  catch{alert('PNG export failed in this browser. Try removing unsupported artwork.');}finally{URL.revokeObjectURL(url);}
