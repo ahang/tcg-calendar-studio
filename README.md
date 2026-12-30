@@ -11,3 +11,7 @@ A private-in-your-browser monthly event calendar editor for a card shop. No acco
 Run locally: `python3 -m http.server 8000`, then open http://localhost:8000.
 
 The artwork supplied by users stays in the browser. Only use images you have permission to publish.
+
+## Deployment
+
+The GitHub Actions workflow publishes the static editor to [GitHub Pages](https://ahang.github.io/tcg-calendar-studio/). If a run stays queued, check [workflow runs](https://github.com/ahang/tcg-calendar-studio/actions) and [GitHub Status](https://www.githubstatus.com/) before retrying.
