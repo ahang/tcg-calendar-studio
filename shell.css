@@ -1,0 +1,28 @@
+/* Shared navigation for Calendar and Price editor. */
+html{scrollbar-gutter:stable}
+.top{
+ position:sticky;top:0;z-index:5;box-sizing:border-box;
+ display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+ grid-template-areas:"brand nav status";align-items:center;gap:14px;
+ height:auto;min-height:72px;padding:12px max(24px,4vw);
+ background:#fff;border-bottom:1px solid #d4dad2;
+}
+.top .brand{grid-area:brand;display:flex;align-items:center;gap:11px;min-width:0}
+.top .mark{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#164e40;color:#d8efbb;font:800 11px/1 system-ui,sans-serif;letter-spacing:.02em}
+.top .brand strong{display:block;color:#182b27;font:750 20px/1.2 system-ui,sans-serif;letter-spacing:-.035em;white-space:nowrap}
+.top .brand small{display:block;color:#567068;font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.12em;white-space:nowrap}
+.top .studio-nav{grid-area:nav;display:flex;align-items:center;gap:4px;padding:4px;background:#edf1eb;border:1px solid #e1e7df;border-radius:11px}
+.top .studio-nav a{display:block;text-align:center;padding:9px 15px;border-radius:8px;color:#315849;text-decoration:none;font:700 14px/1.4 system-ui,sans-serif;white-space:nowrap}
+.top .studio-nav a:hover{background:#dce8da}
+.top .studio-nav a[aria-current="page"]{background:#17654f;color:white;box-shadow:0 1px 2px #163a2a20}
+.top .studio-nav a:focus-visible{outline:3px solid #269c80;outline-offset:2px}
+.top .local{grid-area:status;justify-self:end;display:block;margin:0;padding:7px 12px;border-radius:20px;background:#e5efe6;color:#35644f;font:600 12px/1.4 system-ui,sans-serif;white-space:nowrap}
+@media(max-width:760px){
+ .top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand status" "nav nav";gap:10px;padding:10px 16px}
+ .top .studio-nav{width:100%;box-sizing:border-box}
+ .top .studio-nav a{flex:1;padding:8px 10px}
+ .top .mark{flex-basis:34px;width:34px;height:34px;border-radius:9px}
+ .top .brand{gap:8px}.top .brand strong{font-size:17px}.top .brand small{font-size:8px;letter-spacing:.08em}
+ .top .local{font-size:10px;padding:5px 7px}
+}
+@media(max-width:350px){.top{padding:10px 10px;gap:8px}.top .brand small{display:none}}
