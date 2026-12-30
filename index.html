@@ -6,10 +6,10 @@
 <div class="workspace"><aside class="panel"><div class="tabs" role="tablist"><button class="tab active" data-tab="schedule">Schedule</button><button class="tab" data-tab="design">Design</button></div>
 <section id="schedule"><h2>Weekly schedule</h2><p class="hint">Repeats every week unless a date is closed or overridden.</p><div id="weekly"></div><button id="addWeekly" class="outline">+ Weekly event</button><hr>
 <h2>Special dates</h2><p class="hint">Close a whole day to cancel every event, or change one weekly event for that date only.</p><div id="specials"></div><button id="addSpecial" class="outline">+ Special date</button><button id="cancelWeekly" class="outline">Cancel or replace a weekly</button></section>
-<section id="design" hidden><h2>Make it yours</h2><label>Store name<input id="store" maxlength="45"></label><label>Theme<select id="theme"><option value="winter">Winter ink</option><option value="autumn">Autumn market</option><option value="spooky">Spooky season</option><option value="mint">Mint arcade</option></select></label>
+<section id="design" hidden><h2>Make it yours</h2><label>Store name<input id="store" maxlength="45"></label><p class="hint">Auto uses seasonal artwork and colors for the selected month. Choose a preset or edit colors to customize.</p><label>Theme<select id="theme"><option value="auto">Auto · seasonal by month</option><option value="custom">Custom colors</option><option value="winter">Winter ink</option><option value="autumn">Autumn market</option><option value="spooky">Spooky season</option><option value="mint">Mint arcade</option></select></label>
 <div class="colors"><label>Background<input type="color" id="bg"></label><label>Accent<input type="color" id="accent"></label><label>Text<input type="color" id="ink"></label></div>
 <label>Font<select id="font"><option value="system-ui">Modern</option><option value="Georgia">Classic serif</option><option value="monospace">Arcade</option></select></label>
-<label class="check"><input id="sidebar" type="checkbox"> Show weekly sidebar</label>
+<label class="check"><input id="sidebar" type="checkbox"> Show weekly and special events sidebar</label>
 <hr><h2>Artwork</h2><p class="hint">Upload a logo or a transparent sticker. Drag stickers on the preview.</p>
 <label class="upload">Upload logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
 <label class="upload">+ Add sticker<input id="sticker" type="file" accept="image/png,image/jpeg,image/webp"></label><div id="stickers"></div></section>
