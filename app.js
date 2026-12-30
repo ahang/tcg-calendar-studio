@@ -149,6 +149,42 @@ $('logo').onchange=e=>{loadImage(e.target.files[0],src=>state.logo=src);e.target
 $('sticker').onchange=e=>{loadImage(e.target.files[0],src=>state.stickers.push({src,x:1350,y:100,size:100}));e.target.value='';};
 let drag=null;
 function point(e,svg){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+
+// Accept image files dropped anywhere on the calendar, without navigating away.
+const canvas=$('canvas');
+let fileDragDepth=0;
+function hasFiles(e){return Array.from(e.dataTransfer?.types||[]).includes('Files');}
+function clearFileDrag(){fileDragDepth=0;canvas.classList.remove('file-over');}
+canvas.addEventListener('dragenter',e=>{
+ if(!hasFiles(e))return;
+ e.preventDefault();fileDragDepth++;canvas.classList.add('file-over');
+});
+canvas.addEventListener('dragover',e=>{
+ if(!hasFiles(e))return;
+ e.preventDefault();e.dataTransfer.dropEffect='copy';canvas.classList.add('file-over');
+});
+canvas.addEventListener('dragleave',e=>{
+ if(!hasFiles(e))return;
+ e.preventDefault();fileDragDepth=Math.max(0,fileDragDepth-1);
+ if(!fileDragDepth)canvas.classList.remove('file-over');
+});
+canvas.addEventListener('drop',e=>{
+ if(!hasFiles(e))return;
+ e.preventDefault();clearFileDrag();
+ const svg=canvas.querySelector('svg');if(!svg)return;
+ const p=point(e,svg), files=Array.from(e.dataTransfer.files||[]);
+ const images=files.filter(f=>['image/png','image/jpeg','image/webp'].includes(f.type)&&f.size<=2*1024*1024);
+ if(images.length!==files.length)alert('Only PNG, JPEG or WebP images under 2 MB can be added.');
+ images.forEach((file,i)=>{
+  const x=Math.max(50,Math.min(1486,p.x+i*25));
+  const y=Math.max(50,Math.min(814,p.y+i*25));
+  loadImage(file,src=>state.stickers.push({src,x,y,size:100}));
+ });
+});
+// Prevent a dropped image outside the preview from opening in this tab.
+window.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault();});
+window.addEventListener('drop',e=>{if(hasFiles(e))e.preventDefault();clearFileDrag();});
+
 $('canvas').addEventListener('pointerdown',e=>{let t=e.target.closest('[data-sticker]');if(!t)return;let svg=t.ownerSVGElement,p=point(e,svg),i=+t.dataset.sticker;drag={i,dx:p.x-state.stickers[i].x,dy:p.y-state.stickers[i].y};$('canvas').setPointerCapture(e.pointerId);});
 $('canvas').addEventListener('pointermove',e=>{if(!drag)return;let svg=$('canvas').querySelector('svg'),p=point(e,svg),st=state.stickers[drag.i];st.x=Math.max(0,Math.min(1536,p.x-drag.dx));st.y=Math.max(0,Math.min(864,p.y-drag.dy));let el=svg.querySelector('[data-sticker="'+drag.i+'"]');el.setAttribute('x',st.x-st.size/2);el.setAttribute('y',st.y-st.size/2);});
 function endDrag(){if(drag){drag=null;save();}}$('canvas').addEventListener('pointerup',endDrag);$('canvas').addEventListener('pointercancel',endDrag);
