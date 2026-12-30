@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TCGplayer Repricer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#19332b;font:15px/1.5 system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:24px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.06em}h2{font-size:21px}small,.muted{color:#53675e}section{background:white;border:1px solid #d5dfd7;border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}label{display:block;font-weight:650}input,select,button{font:inherit}input:not([type=checkbox]),select{display:block;width:100%;border:1px solid #adbbb1;border-radius:8px;padding:9px;margin-top:5px;background:white;color:inherit}button{border:0;border-radius:8px;background:#175d48;color:white;padding:10px 15px;font-weight:700;cursor:pointer}button.secondary{background:#e8efe8;color:#214638}button:disabled{opacity:.5;cursor:default}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.card{background:#eef3ed;padding:12px;border-radius:10px}.card b{display:block;font-size:25px}.warn{background:#fff1d9;color:#704813;border-radius:8px;padding:10px;margin:10px 0}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;border-bottom:1px solid #e0e6df;padding:9px 7px}th{background:#eef3ed}td.name{white-space:normal;min-width:180px;max-width:320px}.pill{font-size:11px;font-weight:700;border-radius:12px;background:#e5ebe5;padding:3px 7px}.safe{background:#d9efdc}.hold{background:#ffe9c2}#error{color:#a32d23} [hidden]{display:none!important}
+.studio-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:white;border-bottom:1px solid #d5dfd7;padding:14px max(24px,4vw)}.studio-header strong{font-size:20px;letter-spacing:-.05em}
+.studio-nav{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.studio-nav a{display:inline-block;text-decoration:none;color:#315849;font-weight:700;padding:8px 13px;border-radius:8px;border:1px solid transparent}.studio-nav a:hover{background:#e8efe8}.studio-nav a[aria-current="page"]{background:#17654f;color:#fff}.studio-nav a:focus-visible{outline:3px solid #269c80;outline-offset:2px}@media(max-width:600px){.top{height:auto;min-height:72px;flex-wrap:wrap;gap:8px;padding:12px 16px}.top .local{display:none}.studio-nav a{padding:7px 9px}}
+</style></head><body><header class="studio-header"><strong>✳ TCG Store Studio</strong><nav class="studio-nav" aria-label="Store tools"><a href="index.html">Calendar</a><a href="repricer.html" aria-current="page">Price editor</a></nav></header><main>
+<p class="muted">OFFLINE SELLER TOOL</p><h1>TCGplayer Price Editor</h1>
+<p>Review suggested changes from a pricing export. Your file stays in this browser. Nothing is sent to TCGplayer.</p>
+<section><h2>1. Load an export</h2><input type="file" id="file" accept=".csv,text/csv"><p class="muted" id="fileInfo">Choose your TCGplayer Pricing CSV.</p><p id="error" role="alert"></p></section>
+<section><h2>2. Pricing rules</h2><div class="grid">
+<label>Price used for rule<select id="basis"><option value="TCG Low Price">Lowest, no shipping</option><option value="TCG Low Price With Shipping">Lowest + shipping</option></select></label>
+<label>Undercut above ($)<input id="threshold" type="number" min="0" step=".01" value="1"></label>
+<label>Undercut amount ($)<input id="undercut" type="number" min="0" step=".01" value=".01"></label>
+<label>Minimum price ($)<input id="floor" type="number" min=".01" step=".01" value=".01"></label>
+<label>Review cuts above (%)<input id="limit" type="number" min="0" max="100" step="1" value="20"></label>
+</div><p style="margin-top:12px"><label><input type="checkbox" id="stock" checked> In-stock listings only</label></p>
+<p class="muted">The rule uses the selected low price as its comparison price. At or below the threshold, match it; above the threshold, subtract the undercut amount. Prices already at or below the selected low are left alone.</p></section>
+<section id="results" hidden><h2>3. Review changes</h2><div class="cards" id="counts"></div>
+<p class="warn">The export does not identify who owns the lowest listing. Prices may have changed since the export. Review large cuts and your cost basis before importing.</p>
+<div class="grid"><label>Search<input id="search" placeholder="Card, set, or ID"></label><label>Show<select id="filter"><option value="all">All eligible rows</option><option value="safe">Suggested changes</option><option value="hold">Large cuts to review</option><option value="keep">Unchanged / blocked</option></select></label></div>
+<div class="actions"><button id="selectSafe">Select suggested changes</button><button class="secondary" id="clear">Clear selection</button><span id="selected" class="muted"></span></div>
+<div class="tablewrap"><table><thead><tr><th>Use</th><th>Product / condition</th><th>Qty</th><th>Current</th><th>TCG Low Price</th><th>TCG Low With Shipping</th><th>Proposed</th><th>Decision</th></tr></thead><tbody id="body"></tbody></table></div>
+<div class="actions"><button class="secondary" id="prev">Previous</button><span id="page"></span><button class="secondary" id="next">Next</button></div>
+<div class="actions"><button id="export">Download selected import CSV</button></div>
+<p class="muted">Only selected rows are exported. The tool changes Marketplace Price and sets Add to Quantity to 0. Import to Staged in TCGplayer and review before moving live.</p>
+</section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function parseCSV(text){
+ text=text.replace(/^\uFEFF/,'');let rows=[],row=[],field='',quoted=false;
+ for(let i=0;i<text.length;i++){let c=text[i];
+  if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else quoted=false;}else field+=c;}
+  else if(c==='"'&&field==='')quoted=true;
+  else if(c===','){row.push(field);field='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(v=>v!==''))rows.push(row);row=[];field='';}
+  else field+=c;
+ }
+ if(quoted)throw Error('An unfinished quoted field was found.');
+ if(field!==''||row.length){row.push(field);rows.push(row);}return rows;
+}
+const cents=n=>Math.round((n+Number.EPSILON)*100);
+function number(s){if(s==null||String(s).trim()==='')return null;let n=Number(s);return Number.isFinite(n)&&n>0?n:null;}
+function decide(r,idx,rule){
+ let cur=number(r[idx['TCG Marketplace Price']]),low=number(r[idx[rule.basis]]),qty=Number(r[idx['Total Quantity']])||0;
+ let out={cur,low,qty,target:null,kind:'keep',reason:''};
+ if(rule.stock&&qty<=0){out.reason='Out of stock';return out;}
+ if(cur===null||low===null){out.reason='Missing price';return out;}
+ if(cur<=low){out.reason='At/below low; possible own listing';return out;}
+ let t=cents(low-(low>rule.threshold?rule.undercut:0));
+ if(t<Math.max(1,cents(rule.floor))){out.reason='Below minimum';return out;}
+ if(t>=cents(cur)){out.reason='No decrease';return out;}
+ out.target=t/100;
+ let cut=(cur-out.target)/cur*100;
+ out.kind=cut>rule.limit+1e-8?'hold':'safe';
+ out.reason=out.kind==='hold'?'Cut over '+rule.limit+'%':'Suggested decrease';
+ return out;
+}
+function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
+function makeCSV(rows){return rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';}
+let headers=[],data=[],idx={},decisions=[],selected=new Set(),page=0;
+function rules(){
+ const r={basis:$('basis').value,threshold:Number($('threshold').value),undercut:Number($('undercut').value),floor:Number($('floor').value),limit:Number($('limit').value),stock:$('stock').checked};
+ if(!['threshold','undercut','floor','limit'].every(k=>Number.isFinite(r[k])&&r[k]>=0)||r.floor<.01||r.limit>100)throw Error('Enter valid pricing rules.');
+ return r;
+}
+function recalc(){
+ if(!data.length)return;
+ try{let r=rules();decisions=data.map(row=>decide(row,idx,r));$('error').textContent='';}
+ catch(e){decisions=[];$('error').textContent=e.message;}
+ selected.clear();page=0;draw();
+}
+function money(v){return v===null?'—':'$'+v.toFixed(2);}
+function filtered(){
+ let q=$('search').value.toLowerCase().trim(),f=$('filter').value;
+ return decisions.map((d,i)=>i).filter(i=>{
+  let d=decisions[i],r=data[i];
+  return (!$('stock').checked||d.qty>0)&&(f==='all'||d.kind===f)&&(!q||['Product Name','Set Name','TCGplayer Id','Product Line'].some(k=>(r[idx[k]]||'').toLowerCase().includes(q)));
+ });
+}
+function draw(){
+ const kinds={safe:0,hold:0,keep:0};
+ decisions.forEach(d=>{if(!$('stock').checked||d.qty>0)kinds[d.kind]++;});
+ $('counts').replaceChildren();
+ for(let [label,n] of [['Suggested',kinds.safe],['Large cuts',kinds.hold],['Unchanged / blocked',kinds.keep]]){
+  let box=document.createElement('div');box.className='card';let b=document.createElement('b');b.textContent=n.toLocaleString();box.append(b,document.createTextNode(label));$('counts').append(box);
+ }
+ let ids=filtered(),pages=Math.max(1,Math.ceil(ids.length/100));page=Math.min(page,pages-1);
+ $('body').replaceChildren();
+ for(let i of ids.slice(page*100,(page+1)*100)){
+  let d=decisions[i],r=data[i],tr=document.createElement('tr'),td=document.createElement('td'),cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(i);cb.disabled=d.kind==='keep';cb.setAttribute('aria-label','Select '+r[idx['Product Name']]);cb.onchange=()=>{if(cb.checked)selected.add(i);else selected.delete(i);selection();};td.append(cb);tr.append(td);
+  for(let [j,v] of [r[idx['Product Name']]+' · '+r[idx.Condition],d.qty,money(d.cur),money(number(r[idx['TCG Low Price']])),money(number(r[idx['TCG Low Price With Shipping']])),money(d.target),d.reason].entries()){
+   let cell=document.createElement('td');cell.textContent=v;if(j===0)cell.className='name';if(j===6)cell.className='pill '+d.kind;tr.append(cell);
+  }$('body').append(tr);
+ }
+ $('page').textContent='Page '+(page+1)+' of '+pages+' · '+ids.length.toLocaleString()+' rows';
+ $('prev').disabled=page===0;$('next').disabled=page>=pages-1;selection();
+}
+function selection(){$('selected').textContent=selected.size.toLocaleString()+' selected';$('export').disabled=selected.size===0;}
+$('file').onchange=async e=>{
+ let file=e.target.files[0];if(!file)return;
+ try{
+  let rows=parseCSV(await file.text());if(rows.length<2)throw Error('No data rows found.');
+  let h=rows.shift().map(x=>x.trim()),map=Object.fromEntries(h.map((v,i)=>[v,i]));
+  for(let k of ['TCGplayer Id','Product Name','Set Name','Product Line','Condition','TCG Low Price','TCG Low Price With Shipping','TCG Marketplace Price','Total Quantity','Add to Quantity'])if(map[k]===undefined)throw Error('Missing column: '+k);
+  if(rows.some(r=>r.length!==h.length))throw Error('A row has an unexpected number of columns.');
+  headers=h;idx=map;data=rows;$('fileInfo').textContent=file.name+' · '+rows.length.toLocaleString()+' rows loaded';$('results').hidden=false;recalc();
+ }catch(err){$('error').textContent=err.message;data=[];decisions=[];selected.clear();$('results').hidden=true;}
+};
+for(let id of ['basis','threshold','undercut','floor','limit','stock'])$(id).onchange=recalc;
+$('search').oninput=()=>{page=0;draw();};$('filter').onchange=()=>{page=0;draw();};
+$('prev').onclick=()=>{page--;draw();};$('next').onclick=()=>{page++;draw();};
+$('selectSafe').onclick=()=>{decisions.forEach((d,i)=>{if(d.kind==='safe')selected.add(i);});draw();};
+$('clear').onclick=()=>{selected.clear();draw();};
+$('export').onclick=()=>{
+ if(!selected.size)return;
+ let holds=[...selected].filter(i=>decisions[i]?.kind==='hold').length;
+ if(holds&&!confirm('Include '+holds+' large price cuts?'))return;
+ let rows=[headers];
+ for(let i of [...selected].sort((a,b)=>a-b)){
+  let d=decisions[i];if(!d||d.kind==='keep'||d.target===null)continue;
+  let r=data[i].slice();r[idx['TCG Marketplace Price']]=d.target.toFixed(2);r[idx['Add to Quantity']]='0';rows.push(r);
+ }
+ let url=URL.createObjectURL(new Blob([makeCSV(rows)],{type:'text/csv;charset=utf-8'}));
+ let a=document.createElement('a');a.href=url;a.download='TCGplayer-selected-prices.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+</script></body></html>
