@@ -197,7 +197,7 @@ function render(){
    yy+=r.h;
   }
  }
- s+=text(left,850,'EVENT TIMES · CST (UTC−06:00)  /  '+(state.theme==='auto'?seasonalTheme(state.month).name:'Custom theme'),13,'font-weight="700" letter-spacing="1"');
+ s+=text(left,850,'EVENT TIMES · CST (UTC−06:00)',13,'font-weight="700" letter-spacing="1"');
  s+=ornament(1485,840,state.symbol||'spark',.65);
  if(state.showLogo){
   const {x,y,size}=state.logoPlacement;
