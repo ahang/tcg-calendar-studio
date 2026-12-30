@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calendar Studio · TCG</title><link rel="stylesheet" href="styles.css?v=4"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calendar Studio · TCG</title><link rel="stylesheet" href="styles.css?v=5"></head>
 <body>
 <header class="top"><div class="brand"><span class="mark">✳</span><div><strong>Calendar Studio</strong><small>TCG STORE WORKSPACE</small></div></div><span class="local">● Saved on this device</span></header>
 <main><section class="intro"><div><p class="eyebrow">CREATIVE WORKSPACE</p><h1>Monthly calendar</h1><p>Plan your weeklies once. Make every month your own.</p></div><button id="export" class="primary">↓ Export PNG</button></section>
@@ -12,6 +12,11 @@
 <label class="check"><input id="sidebar" type="checkbox"> Show weekly and special events sidebar</label>
 <hr><h2>Artwork</h2><p class="hint">Upload a logo or a transparent sticker. Drag stickers on the preview.</p>
 <label class="check"><input id="showLogo" type="checkbox"> Show store logo</label><p class="hint">Second Level Games is the default. Upload an original file to replace it.</p><label class="upload">Upload logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div id="logoPosition"><p class="hint">Drag the logo on the preview, or adjust it here.</p>
+<label>Logo size · <span id="logoSizeValue">100%</span><input id="logoSize" type="range" min="35" max="500" step="1"></label>
+<label>Horizontal position<input id="logoX" type="range" min="0" max="100" step="1"></label>
+<label>Vertical position<input id="logoY" type="range" min="0" max="100" step="1"></label>
+<button id="resetLogoPlacement" class="mini" type="button">Reset logo position &amp; size</button></div>
 <label class="upload">+ Add sticker<input id="sticker" type="file" accept="image/png,image/jpeg,image/webp"></label><div id="stickers"></div></section>
 </aside>
 <section class="preview"><div class="toolbar"><div><p class="eyebrow">LIVE PREVIEW</p><h2 id="monthTitle"></h2></div><div class="nav"><button id="prev" aria-label="Previous month">‹</button><input id="month" type="month" aria-label="Calendar month"><button id="next" aria-label="Next month">›</button></div></div>
@@ -20,5 +25,6 @@
 <label id="targetWrap" hidden>Weekly event on this date<select id="weeklyTarget"></select></label>
 <div id="details"><label>Event name<input id="name" maxlength="42" required placeholder="e.g. Gundam"></label><label>Time<input id="time" type="time" required></label></div>
 <div class="actions"><button type="button" id="cancel" class="outline">Cancel</button><button type="submit" class="primary">Save event</button></div></form></dialog>
-<script src="app.js?v=8"></script></body></html>
+<script src="app.js?v=9"></script></body></html>
+
 
