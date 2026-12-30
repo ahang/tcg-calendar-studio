@@ -1,4 +1,6 @@
 'use strict';
+// Original Second Level Games mark extracted from the supplied December calendar.
+const DEFAULT_STORE_LOGO='data:image/png;base64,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';
 const $=id=>document.getElementById(id);
 const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const themes={
@@ -38,8 +40,8 @@ const initialWeekly=[
 let uid=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
 function defaults(){
  const d=new Date();
- return {version:1,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),store:'TCG Store',theme:'auto',...themes.winter,font:'system-ui',sidebar:true,layoutVersion:2,
- weekly:initialWeekly.map(([day,name,time])=>({id:uid(),day,name,time})),specials:[],stickers:[],logo:''};
+ return {version:1,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),store:'Second Level Games',theme:'auto',...themes.winter,font:'system-ui',sidebar:true,layoutVersion:2,
+ weekly:initialWeekly.map(([day,name,time])=>({id:uid(),day,name,time})),specials:[],stickers:[],logo:'',showLogo:true};
 }
 const key='tcg-calendar-studio-v1';
 let state=defaults();
@@ -47,6 +49,7 @@ try{
  let saved=JSON.parse(localStorage.getItem(key));
  if(saved?.version===1&&Array.isArray(saved.weekly)&&Array.isArray(saved.specials)&&Array.isArray(saved.stickers)){
   state={...state,...saved};
+  if(state.store==='TCG Store')state.store='Second Level Games';
   if(!saved.layoutVersion){
    // Adopt the new default once, while preserving previously customized palettes.
    if(saved.theme==='winter'&&['bg','accent','ink'].every(k=>saved[k]===themes.winter[k]))state.theme='auto';
@@ -122,8 +125,8 @@ function render(){
  let s='<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="864" viewBox="0 0 1536 864" role="img" aria-label="'+esc(monthName)+' calendar"><rect width="1536" height="864" fill="'+esc(state.bg)+'"/><g font-family="'+esc(state.font)+'" fill="'+esc(state.ink)+'">';
  s+=text(left,70,monthName,48,'font-weight="800" letter-spacing="-2"');
  s+=text(left,105,state.store.toUpperCase()+'  /  EVENT CALENDAR',17,'font-weight="700" letter-spacing="2"');
- s+=seasonalArt(state.symbol||'spark',state.sidebar?1020:(state.logo?1300:1400),57,.93);
- if(state.logo)s+='<image href="'+esc(state.logo)+'" x="1400" y="15" width="90" height="90" preserveAspectRatio="xMidYMid meet"/>';
+ s+=seasonalArt(state.symbol||'spark',state.sidebar?1020:(state.showLogo?1300:1400),57,.93);
+ if(state.showLogo)s+='<image href="'+esc(state.logo||DEFAULT_STORE_LOGO)+'" x="1390" y="8" width="98" height="98" preserveAspectRatio="xMidYMid meet"/>';
  days.forEach((d,i)=>{let x=left+i*cw;s+='<rect x="'+(x+2)+'" y="112" width="'+(cw-5)+'" height="30" rx="6" fill="'+esc(state.accent)+'"/>';s+=text(x+cw/2,134,d,17,'fill="#ffffff" font-weight="700" text-anchor="middle"');});
  let overflow=0;
  const blankCells=Array.from({length:rows*7},(_,i)=>i).filter(i=>i-first+1<1||i-first+1>count);
@@ -198,11 +201,12 @@ function render(){
 function controls(){
  ['store','theme','bg','accent','ink','font','month'].forEach(id=>$(id).value=state[id]);
  $('sidebar').checked=state.sidebar;
+ $('showLogo').checked=state.showLogo;
 }
 function weeklyUI(){
  $('weekly').innerHTML=days.map((d,i)=>'<div class="weekrow"><strong>'+d+'</strong>'+(state.weekly.filter(w=>+w.day===i).sort((a,b)=>a.time.localeCompare(b.time)).map(w=>row(w.name+' · '+timeLabel(w.time),'weekly',w.id)).join('')||'<div class="hint">No events</div>')+'</div>').join('');
  $('specials').innerHTML=state.specials.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>row(s.date+' · '+specialLabel(s),'specials',s.id)).join('')||'<p class="hint">No special dates yet.</p>';
- $('stickers').innerHTML=state.stickers.map((s,i)=>'<div class="weekrow"><strong>Sticker '+(i+1)+'</strong><label>Size <input type="range" min="35" max="350" value="'+s.size+'" data-size="'+i+'"></label><button class="mini" data-remove-sticker="'+i+'">Remove</button></div>').join('')+(state.logo?'<button class="mini" id="removeLogo">Remove logo</button>':'');
+ $('stickers').innerHTML=state.stickers.map((s,i)=>'<div class="weekrow"><strong>Sticker '+(i+1)+'</strong><label>Size <input type="range" min="35" max="350" value="'+s.size+'" data-size="'+i+'"></label><button class="mini" data-remove-sticker="'+i+'">Remove</button></div>').join('')+(state.logo?'<button class="mini" id="removeLogo">Restore store logo</button>':'');
 }
 function specialLabel(s){
  const target=state.weekly.find(w=>w.id===s.weeklyId);
@@ -283,6 +287,7 @@ $('theme').onchange=()=>{
  if(themes[state.theme])Object.assign(state,themes[state.theme]);
  refresh();
 };
+$('showLogo').onchange=()=>{state.showLogo=$('showLogo').checked;render();save();};
 $('sidebar').onchange=()=>{state.sidebar=$('sidebar').checked;render();save();};
 $('month').onchange=()=>{if(/^\d{4}-\d{2}$/.test($('month').value)){state.month=$('month').value;refresh();}};
 function shift(n){let [y,m]=state.month.split('-').map(Number),d=new Date(y,m-1+n,1);state.month=dateKey(d.getFullYear(),d.getMonth(),1).slice(0,7);refresh();}
@@ -291,7 +296,7 @@ function loadImage(file,cb){
  if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){alert('Choose a PNG, JPEG or WebP under 2 MB.');return;}
  let r=new FileReader();r.onload=()=>{let img=new Image();img.onload=()=>{let c=document.createElement('canvas'),scale=Math.min(1,800/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);cb(c.toDataURL('image/png'));refresh();};img.onerror=()=>alert('Image could not be decoded.');img.src=r.result;};r.readAsDataURL(file);
 }
-$('logo').onchange=e=>{loadImage(e.target.files[0],src=>state.logo=src);e.target.value='';};
+$('logo').onchange=e=>{loadImage(e.target.files[0],src=>{state.logo=src;state.showLogo=true;});e.target.value='';};
 $('sticker').onchange=e=>{loadImage(e.target.files[0],src=>state.stickers.push({src,x:1350,y:100,size:100}));e.target.value='';};
 let drag=null;
 function point(e,svg){let p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
