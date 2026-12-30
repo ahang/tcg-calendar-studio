@@ -126,12 +126,14 @@ function render(){
  if(state.logo)s+='<image href="'+esc(state.logo)+'" x="1400" y="15" width="90" height="90" preserveAspectRatio="xMidYMid meet"/>';
  days.forEach((d,i)=>{let x=left+i*cw;s+='<rect x="'+(x+2)+'" y="112" width="'+(cw-5)+'" height="30" rx="6" fill="'+esc(state.accent)+'"/>';s+=text(x+cw/2,134,d,17,'fill="#ffffff" font-weight="700" text-anchor="middle"');});
  let overflow=0;
+ const blankCells=Array.from({length:rows*7},(_,i)=>i).filter(i=>i-first+1<1||i-first+1>count);
  for(let i=0;i<rows*7;i++){
   let x=left+(i%7)*cw+2, yy=top+Math.floor(i/7)*rh, day=i-first+1, valid=day>0&&day<=count;
   s+='<rect x="'+x+'" y="'+(yy+3)+'" width="'+(cw-5)+'" height="'+(rh-6)+'" rx="7" fill="#ffffff" fill-opacity="'+(valid?'.79':'.23')+'" stroke="'+esc(state.accent)+'" stroke-opacity=".28"/>';
   if(!valid){
    // Decorate only unused calendar cells; never cover event text.
-   s+='<g opacity=".68">'+seasonalArt(state.symbol||'spark',x+cw/2,yy+rh/2,Math.min(.8,rh/140))+'</g>';
+   if(i===blankCells[0]||(state.symbol!=='groundhog'&&blankCells.length>2&&i===blankCells.at(-1)))
+    s+='<g opacity=".68">'+seasonalArt(state.symbol||'spark',x+cw/2,yy+rh/2,Math.min(.8,rh/140))+'</g>';
    continue;
   }
   const ev=eventsFor(y,m,day);s+=text(x+10,yy+26,day,20,'font-weight="800" fill="'+esc(state.accent)+'"');
@@ -167,7 +169,7 @@ function render(){
   });
   if(!monthSpecials.length)rows.push({kind:'line',label:'None scheduled'});
   // Fit the list without shrinking below a legible minimum. Warn if it cannot all fit.
-  let size=15,layout;
+  let size=19,layout;
   function arrange(font){
    const result=[];let height=0, max=Math.floor(280/(font*.56));
    rows.forEach(r=>{
@@ -340,3 +342,4 @@ $('export').onclick=async()=>{
 };
 $('reset').onclick=()=>{if(confirm('Reset all events and artwork on this device?')){state=defaults();refresh();}};
 refresh();
+
