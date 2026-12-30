@@ -41,7 +41,12 @@ let uid=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(
 function defaults(){
  const d=new Date();
  return {version:1,month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),store:'Second Level Games',theme:'auto',...themes.winter,font:'system-ui',sidebar:true,layoutVersion:2,
- weekly:initialWeekly.map(([day,name,time])=>({id:uid(),day,name,time})),specials:[],stickers:[],logo:'',showLogo:true};
+ weekly:initialWeekly.map(([day,name,time])=>({id:uid(),day,name,time})),specials:[],stickers:[],logo:'',showLogo:true,logoPlacement:{x:1439,y:57,size:98}};
+}
+const LOGO_DEFAULT={x:1439,y:57,size:98};
+function normalizeLogo(p){
+ const size=Math.max(35,Math.min(500,Number.isFinite(p?.size)?p.size:LOGO_DEFAULT.size));
+ return {size,x:Math.max(size/2,Math.min(1536-size/2,Number.isFinite(p?.x)?p.x:LOGO_DEFAULT.x)),y:Math.max(size/2,Math.min(864-size/2,Number.isFinite(p?.y)?p.y:LOGO_DEFAULT.y))};
 }
 const key='tcg-calendar-studio-v1';
 let state=defaults();
@@ -49,6 +54,7 @@ try{
  let saved=JSON.parse(localStorage.getItem(key));
  if(saved?.version===1&&Array.isArray(saved.weekly)&&Array.isArray(saved.specials)&&Array.isArray(saved.stickers)){
   state={...state,...saved};
+  state.logoPlacement=normalizeLogo(saved.logoPlacement);
   if(state.store==='TCG Store')state.store='Second Level Games';
   if(!saved.layoutVersion){
    // Adopt the new default once, while preserving previously customized palettes.
@@ -126,7 +132,7 @@ function render(){
  s+=text(left,70,monthName,48,'font-weight="800" letter-spacing="-2"');
  s+=text(left,105,state.store.toUpperCase()+'  /  EVENT CALENDAR',17,'font-weight="700" letter-spacing="2"');
  s+=seasonalArt(state.symbol||'spark',state.sidebar?1020:(state.showLogo?1300:1400),57,.93);
- if(state.showLogo)s+='<image href="'+esc(state.logo||DEFAULT_STORE_LOGO)+'" x="1390" y="8" width="98" height="98" preserveAspectRatio="xMidYMid meet"/>';
+
  days.forEach((d,i)=>{let x=left+i*cw;s+='<rect x="'+(x+2)+'" y="112" width="'+(cw-5)+'" height="30" rx="6" fill="'+esc(state.accent)+'"/>';s+=text(x+cw/2,134,d,17,'fill="#ffffff" font-weight="700" text-anchor="middle"');});
  let overflow=0;
  const blankCells=Array.from({length:rows*7},(_,i)=>i).filter(i=>i-first+1<1||i-first+1>count);
@@ -193,6 +199,10 @@ function render(){
  }
  s+=text(left,850,'EVENT TIMES · LOCAL  /  '+(state.theme==='auto'?seasonalTheme(state.month).name:'Custom theme'),13,'font-weight="700" letter-spacing="1"');
  s+=ornament(1485,840,state.symbol||'spark',.65);
+ if(state.showLogo){
+  const {x,y,size}=state.logoPlacement;
+  s+='<image data-logo="true" href="'+esc(state.logo||DEFAULT_STORE_LOGO)+'" x="'+(x-size/2)+'" y="'+(y-size/2)+'" width="'+size+'" height="'+size+'" preserveAspectRatio="xMidYMid meet" style="cursor:move"/>';
+ }
  state.stickers.forEach((st,i)=>{let size=st.size||100;s+='<image data-sticker="'+i+'" href="'+esc(st.src)+'" x="'+(st.x-size/2)+'" y="'+(st.y-size/2)+'" width="'+size+'" height="'+size+'" preserveAspectRatio="xMidYMid meet" style="cursor:move"/>';});
  s+='</g></svg>'; $('canvas').innerHTML=s;
  $('warning').textContent=overflow?'Some calendar or sidebar entries do not fit. Shorten names or reduce entries before exporting.':'';
@@ -202,6 +212,15 @@ function controls(){
  ['store','theme','bg','accent','ink','font','month'].forEach(id=>$(id).value=state[id]);
  $('sidebar').checked=state.sidebar;
  $('showLogo').checked=state.showLogo;
+ logoControls();
+}
+function logoControls(){
+ const p=state.logoPlacement;
+ $('logoSize').value=p.size;
+ $('logoX').value=Math.round(p.x/1536*100);
+ $('logoY').value=Math.round(p.y/864*100);
+ $('logoSizeValue').textContent=Math.round(p.size/98*100)+'%';
+ $('logoPosition').hidden=!state.showLogo;
 }
 function weeklyUI(){
  $('weekly').innerHTML=days.map((d,i)=>'<div class="weekrow"><strong>'+d+'</strong>'+(state.weekly.filter(w=>+w.day===i).sort((a,b)=>a.time.localeCompare(b.time)).map(w=>row(w.name+' · '+timeLabel(w.time),'weekly',w.id)).join('')||'<div class="hint">No events</div>')+'</div>').join('');
@@ -287,7 +306,12 @@ $('theme').onchange=()=>{
  if(themes[state.theme])Object.assign(state,themes[state.theme]);
  refresh();
 };
-$('showLogo').onchange=()=>{state.showLogo=$('showLogo').checked;render();save();};
+$('showLogo').onchange=()=>{state.showLogo=$('showLogo').checked;logoControls();render();save();};
+function placeLogo(p){state.logoPlacement=normalizeLogo(p);logoControls();render();save();}
+$('logoSize').oninput=()=>placeLogo({...state.logoPlacement,size:+$('logoSize').value});
+$('logoX').oninput=()=>placeLogo({...state.logoPlacement,x:+$('logoX').value/100*1536});
+$('logoY').oninput=()=>placeLogo({...state.logoPlacement,y:+$('logoY').value/100*864});
+$('resetLogoPlacement').onclick=()=>placeLogo({...LOGO_DEFAULT});
 $('sidebar').onchange=()=>{state.sidebar=$('sidebar').checked;render();save();};
 $('month').onchange=()=>{if(/^\d{4}-\d{2}$/.test($('month').value)){state.month=$('month').value;refresh();}};
 function shift(n){let [y,m]=state.month.split('-').map(Number),d=new Date(y,m-1+n,1);state.month=dateKey(d.getFullYear(),d.getMonth(),1).slice(0,7);refresh();}
@@ -336,9 +360,26 @@ canvas.addEventListener('drop',e=>{
 window.addEventListener('dragover',e=>{if(hasFiles(e))e.preventDefault();});
 window.addEventListener('drop',e=>{if(hasFiles(e))e.preventDefault();clearFileDrag();});
 
-$('canvas').addEventListener('pointerdown',e=>{let t=e.target.closest('[data-sticker]');if(!t)return;let svg=t.ownerSVGElement,p=point(e,svg),i=+t.dataset.sticker;drag={i,dx:p.x-state.stickers[i].x,dy:p.y-state.stickers[i].y};$('canvas').setPointerCapture(e.pointerId);});
-$('canvas').addEventListener('pointermove',e=>{if(!drag)return;let svg=$('canvas').querySelector('svg'),p=point(e,svg),st=state.stickers[drag.i];st.x=Math.max(0,Math.min(1536,p.x-drag.dx));st.y=Math.max(0,Math.min(864,p.y-drag.dy));let el=svg.querySelector('[data-sticker="'+drag.i+'"]');el.setAttribute('x',st.x-st.size/2);el.setAttribute('y',st.y-st.size/2);});
-function endDrag(){if(drag){drag=null;save();}}$('canvas').addEventListener('pointerup',endDrag);$('canvas').addEventListener('pointercancel',endDrag);
+canvas.addEventListener('pointerdown',e=>{
+ const t=e.target.closest('[data-logo],[data-sticker]');if(!t||drag||e.button!==0)return;
+ const p=point(e,t.ownerSVGElement),isLogo=t.hasAttribute('data-logo'),i=isLogo?null:+t.dataset.sticker;
+ const st=isLogo?state.logoPlacement:state.stickers[i];
+ drag={i,isLogo,pointerId:e.pointerId,dx:p.x-st.x,dy:p.y-st.y};
+ canvas.setPointerCapture(e.pointerId);e.preventDefault();
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ const svg=canvas.querySelector('svg'),p=point(e,svg);
+ const st=drag.isLogo?state.logoPlacement:state.stickers[drag.i];
+ const x=p.x-drag.dx,y=p.y-drag.dy;
+ if(drag.isLogo){state.logoPlacement=normalizeLogo({...st,x,y});logoControls();}
+ else {st.x=Math.max(0,Math.min(1536,x));st.y=Math.max(0,Math.min(864,y));}
+ const pos=drag.isLogo?state.logoPlacement:st;
+ const el=svg.querySelector(drag.isLogo?'[data-logo]':'[data-sticker="'+drag.i+'"]');
+ if(el){el.setAttribute('x',pos.x-pos.size/2);el.setAttribute('y',pos.y-pos.size/2);}
+});
+function endDrag(e){if(drag&&e.pointerId===drag.pointerId){drag=null;save();}}
+canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('lostpointercapture',endDrag);
 $('export').onclick=async()=>{
  if(render()&&!confirm('Some calendar or sidebar entries do not fit. Export anyway?'))return;
  let svg=$('canvas').querySelector('svg'),blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob);
@@ -347,4 +388,5 @@ $('export').onclick=async()=>{
 };
 $('reset').onclick=()=>{if(confirm('Reset all events and artwork on this device?')){state=defaults();refresh();}};
 refresh();
+
 
