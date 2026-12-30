@@ -31,7 +31,8 @@ function eventsFor(y,m,d){
  const date=dateKey(y,m,d), overrides=state.specials.filter(s=>s.date===date);
  if(overrides.some(s=>s.type==='closed'))return {closed:true,events:[]};
  let base=overrides.some(s=>s.type==='override')?[]:state.weekly.filter(w=>+w.day===new Date(y,m,d).getDay());
- return {closed:false,events:[...base,...overrides.filter(s=>s.type!=='closed')].sort((a,b)=>a.time.localeCompare(b.time))};
+ const events=[...base,...overrides.filter(s=>s.type!=='closed')].sort((a,b)=>a.time.localeCompare(b.time));
+ return {closed:new Date(y,m,d).getDay()===6 && events.length===0,events};
 }
 function text(x,y,str,size,extra=''){return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" '+extra+'>'+esc(str)+'</text>';}
 function wrap(str,max){
