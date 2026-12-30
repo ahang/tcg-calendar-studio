@@ -19,7 +19,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html styles.css app.js repricer.html _site/
+          cp index.html styles.css shell.css app.js repricer.html _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
