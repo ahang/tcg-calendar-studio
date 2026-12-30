@@ -25,6 +25,13 @@
 <label id="targetWrap" hidden>Weekly event on this date<select id="weeklyTarget"></select></label>
 <div id="details"><label>Event name<input id="name" maxlength="42" required placeholder="e.g. Gundam"></label><label>Time<input id="time" type="time" required></label></div>
 <div class="actions"><button type="button" id="cancel" class="outline">Cancel</button><button type="submit" class="primary">Save event</button></div></form></dialog>
-<script src="app.js?v=9"></script></body></html>
+<dialog id="exportDialog" aria-labelledby="exportTitle"><h2 id="exportTitle">Export calendar PNG</h2>
+<p id="exportStatus" class="hint" role="status" aria-live="polite"></p>
+<img id="exportPreview" alt="Exported calendar image" hidden style="display:block;width:100%;height:auto;border-radius:8px;margin:12px 0">
+<div class="actions" style="flex-wrap:wrap;justify-content:flex-start">
+<button id="sharePng" class="primary" type="button" hidden>Share / save</button>
+<a id="downloadPng" class="mini" hidden>Download PNG</a>
+<button id="closeExport" class="mini" type="button">Close</button></div></dialog>
+<script src="app.js?v=10"></script></body></html>
 
 
