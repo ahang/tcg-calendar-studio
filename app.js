@@ -136,11 +136,16 @@ function render(){
   }
   const ev=eventsFor(y,m,day);s+=text(x+10,yy+26,day,20,'font-weight="800" fill="'+esc(state.accent)+'"');
   if(ev.closed){s+=text(x+10,yy+52,'CLOSED',17,'font-weight="800"');continue;}
-  let fs=rows===6?14:16, max=Math.max(12,Math.floor((cw-20)/(fs*.57))),lines=[];
-  ev.events.forEach(e=>{let label=e.name+' · '+timeLabel(e.time);wrap(label,max).forEach((line,j)=>lines.push([line,j===0&&['event','override','replaceWeekly'].includes(e.type)]));});
-  let capacity=Math.floor((rh-36)/(fs+3));
+  let fs=state.sidebar?(rows===6?13:15):(rows===6?14:16),lines=[],capacity=0;
+  function layoutCell(font){
+   const max=Math.max(10,Math.floor((cw-20)/(font*.54))),out=[];
+   ev.events.forEach(e=>{let label=e.name+' · '+timeLabel(e.time);wrap(label,max).forEach((line,j)=>out.push([line,j===0&&['event','override','replaceWeekly'].includes(e.type)]));});
+   return out;
+  }
+  lines=layoutCell(fs);capacity=Math.floor((rh-44)/(fs+2))+1;
+  while(lines.length>capacity&&fs>11){fs--;lines=layoutCell(fs);capacity=Math.floor((rh-44)/(fs+2))+1;}
   if(lines.length>capacity){overflow++;lines=lines.slice(0,Math.max(0,capacity-1));lines.push(['+ more · edit day',false]);}
-  lines.forEach(([line,special],j)=>{s+=text(x+10,yy+45+j*(fs+3),line,fs,'font-weight="'+(special?'800':'600')+'"'+(special?' fill="'+esc(state.accent)+'"':''));});
+  lines.forEach(([line,special],j)=>{s+=text(x+10,yy+38+j*(fs+2),line,fs,'font-weight="'+(special?'800':'600')+'"'+(special?' fill="'+esc(state.accent)+'"':''));});
  }
  if(state.sidebar){
   const x=1180;
