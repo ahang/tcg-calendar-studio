@@ -30,8 +30,9 @@ function timeLabel(t){if(!t)return '';let [h,m]=t.split(':').map(Number);return 
 function eventsFor(y,m,d){
  const date=dateKey(y,m,d), overrides=state.specials.filter(s=>s.date===date);
  if(overrides.some(s=>s.type==='closed'))return {closed:true,events:[]};
- let base=overrides.some(s=>s.type==='override')?[]:state.weekly.filter(w=>+w.day===new Date(y,m,d).getDay());
- const events=[...base,...overrides.filter(s=>s.type!=='closed')].sort((a,b)=>a.time.localeCompare(b.time));
+ const suppressed=new Set(overrides.filter(s=>s.type==='cancelWeekly'||s.type==='replaceWeekly').map(s=>s.weeklyId));
+ let base=overrides.some(s=>s.type==='override')?[]:state.weekly.filter(w=>+w.day===new Date(y,m,d).getDay()&&!suppressed.has(w.id));
+ const events=[...base,...overrides.filter(s=>['event','override','replaceWeekly'].includes(s.type))].sort((a,b)=>a.time.localeCompare(b.time));
  return {closed:new Date(y,m,d).getDay()===6 && events.length===0,events};
 }
 function text(x,y,str,size,extra=''){return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" '+extra+'>'+esc(str)+'</text>';}
@@ -70,7 +71,7 @@ function render(){
   const ev=eventsFor(y,m,day);s+=text(x+10,yy+26,day,20,'font-weight="800" fill="'+esc(state.accent)+'"');
   if(ev.closed){s+=text(x+10,yy+52,'CLOSED',17,'font-weight="800"');continue;}
   let fs=rows===6?14:16, max=Math.max(12,Math.floor((cw-20)/(fs*.57))),lines=[];
-  ev.events.forEach(e=>{let label=e.name+' · '+timeLabel(e.time);wrap(label,max).forEach((line,j)=>lines.push([line,j===0&&e.type==='event']));});
+  ev.events.forEach(e=>{let label=e.name+' · '+timeLabel(e.time);wrap(label,max).forEach((line,j)=>lines.push([line,j===0&&['event','override','replaceWeekly'].includes(e.type)]));});
   let capacity=Math.floor((rh-36)/(fs+3));
   if(lines.length>capacity){overflow++;lines=lines.slice(0,Math.max(0,capacity-1));lines.push(['+ more · edit day',false]);}
   lines.forEach(([line,special],j)=>{s+=text(x+10,yy+45+j*(fs+3),line,fs,'font-weight="'+(special?'800':'600')+'"'+(special?' fill="'+esc(state.accent)+'"':''));});
@@ -96,8 +97,15 @@ function controls(){
 }
 function weeklyUI(){
  $('weekly').innerHTML=days.map((d,i)=>'<div class="weekrow"><strong>'+d+'</strong>'+(state.weekly.filter(w=>+w.day===i).sort((a,b)=>a.time.localeCompare(b.time)).map(w=>row(w.name+' · '+timeLabel(w.time),'weekly',w.id)).join('')||'<div class="hint">No events</div>')+'</div>').join('');
- $('specials').innerHTML=state.specials.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>row(s.date+' · '+(s.type==='closed'?'Closed':s.name+' '+timeLabel(s.time)+(s.type==='override'?' (replaces weeklies)':'')),'specials',s.id)).join('')||'<p class="hint">No special dates yet.</p>';
+ $('specials').innerHTML=state.specials.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>row(s.date+' · '+specialLabel(s),'specials',s.id)).join('')||'<p class="hint">No special dates yet.</p>';
  $('stickers').innerHTML=state.stickers.map((s,i)=>'<div class="weekrow"><strong>Sticker '+(i+1)+'</strong><label>Size <input type="range" min="35" max="350" value="'+s.size+'" data-size="'+i+'"></label><button class="mini" data-remove-sticker="'+i+'">Remove</button></div>').join('')+(state.logo?'<button class="mini" id="removeLogo">Remove logo</button>':'');
+}
+function specialLabel(s){
+ const target=state.weekly.find(w=>w.id===s.weeklyId);
+ if(s.type==='closed')return 'Closed';
+ if(s.type==='cancelWeekly')return 'Cancelled: '+(target?.name||s.name||'Weekly event')+' '+timeLabel(target?.time||s.time);
+ if(s.type==='replaceWeekly')return s.name+' '+timeLabel(s.time)+' (replaces '+(target?.name||'weekly event')+')';
+ return s.name+' '+timeLabel(s.time)+(s.type==='override'?' (replaces all weeklies)':'');
 }
 function row(label,kind,id){return '<div class="eventrow"><span>'+esc(label)+'</span><span><button class="mini" data-edit="'+kind+'" data-id="'+esc(id)+'">Edit</button> <button class="mini" data-del="'+kind+'" data-id="'+esc(id)+'">×</button></span></div>';}
 function refresh(){controls();weeklyUI();render();save();}
@@ -108,19 +116,45 @@ function openEditor(kind,id){
  $('dialogTitle').textContent=item?'Edit event':kind==='weekly'?'Add weekly event':'Add special date';
  $('dayWrap').hidden=kind!=='weekly';$('dateWrap').hidden=kind==='weekly';$('typeWrap').hidden=kind==='weekly';
  $('day').value=item?.day??0;$('date').value=item?.date||state.month+'-01';$('date').required=kind!=='weekly';
- $('type').value=item?.type||'event';$('name').value=item?.name||'';$('time').value=item?.time||'19:00';typeUI();$('editor').showModal();
+ $('type').value=item?.type||'event';$('name').value=item?.name||'';$('time').value=item?.time||'19:00';typeUI(item?.weeklyId);$('editor').showModal();
 }
-function typeUI(){let closed=editing?.kind==='specials'&&$('type').value==='closed';$('details').hidden=closed;$('name').required=!closed;$('time').required=!closed;}
+function typeUI(preferred){
+ const type=editing?.kind==='specials'?$('type').value:'event';
+ const target=type==='cancelWeekly'||type==='replaceWeekly', noDetails=type==='closed'||type==='cancelWeekly';
+ $('targetWrap').hidden=!target;$('weeklyTarget').required=target;$('weeklyTarget').disabled=!target;
+ if(target){
+  const selected=typeof preferred==='string'?preferred:$('weeklyTarget').value;
+  const [y,m,d]=$('date').value.split('-').map(Number);
+  const weekday=new Date(y,m-1,d).getDay();
+  const list=state.weekly.filter(w=>+w.day===weekday).sort((a,b)=>a.time.localeCompare(b.time));
+  $('weeklyTarget').innerHTML='<option value="">'+(list.length?'Choose a weekly event':'No weeklies on this date')+'</option>'+list.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name+' · '+timeLabel(w.time))+'</option>').join('');
+  if(list.some(w=>w.id===selected))$('weeklyTarget').value=selected;
+ }
+ $('details').hidden=noDetails;$('name').required=!noDetails;$('time').required=!noDetails;
+}
+$('date').onchange=()=>typeUI();
 $('type').onchange=typeUI;$('addWeekly').onclick=()=>openEditor('weekly');$('addSpecial').onclick=()=>openEditor('specials');
+$('cancelWeekly').onclick=()=>{openEditor('specials');$('type').value='cancelWeekly';typeUI();};
+$('weeklyTarget').onchange=()=>{
+ if($('type').value!=='replaceWeekly')return;
+ const w=state.weekly.find(x=>x.id===$('weeklyTarget').value);
+ if(w){$('name').value=w.name;$('time').value=w.time;}
+};
 $('cancel').onclick=()=>$('editor').close();
 $('eventForm').onsubmit=e=>{
  e.preventDefault();let {kind,id}=editing, type=kind==='weekly'?'event':$('type').value;
- let item={id:id||uid(),name:type==='closed'?'':$('name').value.trim(),time:type==='closed'?'':$('time').value,type};
+ const target=(type==='cancelWeekly'||type==='replaceWeekly')?state.weekly.find(w=>w.id===$('weeklyTarget').value):null;
+ if((type==='cancelWeekly'||type==='replaceWeekly')&&!target)return;
+ let item={id:id||uid(),name:type==='closed'?'':type==='cancelWeekly'?target.name:$('name').value.trim(),time:type==='closed'?'':type==='cancelWeekly'?target.time:$('time').value,type};
+ if(target)item.weeklyId=target.id;
  if(type!=='closed'&&!item.name)return;
  if(kind==='weekly')item.day=+$('day').value;else item.date=$('date').value;
  if(kind==='specials'){
-  const conflict=state.specials.some(s=>s.id!==id&&s.date===item.date&&(s.type==='closed'||type==='closed'));
-  if(conflict){alert('Remove the other entries for this date before marking it closed.');return;}
+  const existingClosure=state.specials.some(s=>s.id!==id&&s.date===item.date&&s.type==='closed');
+  if(existingClosure){alert('This date is closed. Edit or remove the closure first.');return;}
+  if(target&&state.specials.some(s=>s.id!==id&&s.date===item.date&&s.weeklyId===target.id&&['cancelWeekly','replaceWeekly'].includes(s.type))){
+   alert('This weekly event already has a cancellation or replacement on that date. Edit the existing entry.');return;
+  }
  }
  if(id)state[kind]=state[kind].map(x=>x.id===id?item:x);else state[kind].push(item);
  if(kind==='specials')state.month=item.date.slice(0,7);
