@@ -11,7 +11,7 @@
 <label>Font<select id="font"><option value="system-ui">Modern</option><option value="Georgia">Classic serif</option><option value="monospace">Arcade</option></select></label>
 <label class="check"><input id="sidebar" type="checkbox"> Show weekly and special events sidebar</label>
 <hr><h2>Artwork</h2><p class="hint">Upload a logo or a transparent sticker. Drag stickers on the preview.</p>
-<label class="upload">Upload logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label class="check"><input id="showLogo" type="checkbox"> Show store logo</label><p class="hint">Second Level Games is the default. Upload an original file to replace it.</p><label class="upload">Upload logo<input id="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
 <label class="upload">+ Add sticker<input id="sticker" type="file" accept="image/png,image/jpeg,image/webp"></label><div id="stickers"></div></section>
 </aside>
 <section class="preview"><div class="toolbar"><div><p class="eyebrow">LIVE PREVIEW</p><h2 id="monthTitle"></h2></div><div class="nav"><button id="prev" aria-label="Previous month">‹</button><input id="month" type="month" aria-label="Calendar month"><button id="next" aria-label="Next month">›</button></div></div>
@@ -20,5 +20,5 @@
 <label id="targetWrap" hidden>Weekly event on this date<select id="weeklyTarget"></select></label>
 <div id="details"><label>Event name<input id="name" maxlength="42" required placeholder="e.g. Gundam"></label><label>Time<input id="time" type="time" required></label></div>
 <div class="actions"><button type="button" id="cancel" class="outline">Cancel</button><button type="submit" class="primary">Save event</button></div></form></dialog>
-<script src="app.js?v=7"></script></body></html>
+<script src="app.js?v=8"></script></body></html>
 
